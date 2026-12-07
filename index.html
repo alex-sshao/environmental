@@ -3,54 +3,248 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WIP English 112 Project</title>
+  <title>Lasting Damage: Toxic Waste Sites in the U.S.</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>A Site</h1>
-    <p>Something something</p>
-  </header>
+
+  <!-- scrapbook textures + hand-cut edge filters, shared by the animations (script.js "boils" the seeds) -->
+  <svg class="fx" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- wobbly, hand-drawn ink lines -->
+      <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <!-- torn paper edge + a drop shadow, as if glued onto the page -->
+      <filter id="torn" x="-3%" y="-10%" width="106%" height="125%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="3" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" result="t"/>
+        <feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#000" flood-opacity=".55"/>
+      </filter>
+      <!-- sand: stippled paper -->
+      <pattern id="stipple" width="18" height="18" patternUnits="userSpaceOnUse">
+        <rect width="18" height="18" fill="#eeece6"/>
+        <g fill="#141414">
+          <circle cx="3" cy="4" r="1.2"/><circle cx="12" cy="7" r="1"/><circle cx="7" cy="14" r=".8"/>
+          <circle cx="16" cy="15" r="1.1"/><circle cx="9" cy="2" r=".6"/>
+        </g>
+      </pattern>
+      <!-- clay: dense diagonal hatching -->
+      <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="9" height="9" fill="#cfccc3"/>
+        <line x1="0" y1="0" x2="0" y2="9" stroke="#141414" stroke-width="2.4"/>
+      </pattern>
+      <!-- broom bristles: fine cross-hatch -->
+      <pattern id="xhatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+        <rect width="5" height="5" fill="#eeece6"/>
+        <path d="M0 0V5M0 0H5" stroke="#141414" stroke-width=".8"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <nav class="dots" aria-label="Sections">
+    <a href="#home" data-part="hero" class="home" title="Home" aria-label="Home"></a>
+    <a href="#intro" data-part="intro" title="Love Canal"></a>
+    <a href="#persist" data-part="persist" title="Persistence"></a>
+    <a href="#bio" data-part="bio" title="Bioaccumulation"></a>
+    <a href="#law" data-part="law" title="Cleanup Laws"></a>
+    <a href="#end" data-part="end" title="Conclusion"></a>
+  </nav>
+
+  <!-- HERO -->
+  <section id="home" class="scene hero" data-part="hero">
+    <div class="inner">
+      <p class="tag wobble">A multimodal composition about environmental contamination</p>
+      <h1><span>Lasting</span> <span>Damage</span></h1>
+      <p class="sub">Toxic waste sites in the United States, and why "cleaned up" doesn't always mean clean.</p>
+      <p class="scroll-hint">scroll &darr;</p>
+    </div>
+  </section>
 
   <main>
-    <section>
-      <h2>Current plan: </h2>
-      <p><strong>Genre:</strong> Nonfiction</p>
-      <p><strong>Idea:</strong> Scrolling immersive webpage with shoddy animations</p>
-      <p><strong>Audience:</strong> Environmentally conscious individuals who want to know how contamination can affect their health.</p>
-      <p><strong>Purpose:</strong> Inform individuals on how environmental contamination happens, and the process of cleanup.</p>
+    <!-- PART 1: INTRO -->
+    <section id="intro" class="scene" data-part="intro">
+      <div class="inner">
+        <h2><span class="num">01</span> Love Canal</h2>
+        <div class="split">
+          <figure class="img-ph photo tilt-l">
+            <img src="images/love_canal.jpg" alt="Aerial photo of the Love Canal neighborhood in Niagara Falls, NY, before 1978: rows of houses with backyard pools line both sides of a bare, scarred strip of land where the chemical dump was buried. Photo courtesy U.S. Environmental Protection Agency.">
+            <figcaption>Love Canal from above, before 1978 <small>Photo: U.S. Environmental Protection Agency</small></figcaption>
+          </figure>
+          <div>
+            <p>In the 1950s, homes were built on top of an old chemical dump in Niagara Falls, NY.</p>
+            <p>In <strong>1978</strong>, heavy rain pushed rusted drums to the surface. Sludge leaked into basements and backyards.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <h3><strong>Outline:</strong></h3>
+    <!-- Love Canal facts, then the Superfund outcome, popping in in reading order -->
+    <section class="scene" data-part="intro">
+      <div class="inner">
+        <div class="stats">
+          <p class="stats-label seq">At Love Canal:</p>
+          <div class="stat seq tilt-r"><b>20,000+</b><span>metric tons of buried chemicals</span></div>
+          <div class="stat seq tilt-l"><b>82</b><span>contaminants found in puddles</span></div>
+          <p class="callout seq">The public outcry led to <strong>Superfund</strong> (CERCLA) in 1980.</p>
+          <div class="stat seq tilt-l"><b><span class="count" data-to="406">0</span> &rarr; <span class="count" data-to="1340">0</span>+</b><span>Superfund priority sites, 1983 vs 2025</span></div>
+          <div class="stat seq tilt-r"><b><span class="count" data-to="73">0</span> million</b><span>Americans live within 3 miles of one</span></div>
+        </div>
+      </div>
+    </section>
 
-      <h4>Part 1: Intro</h4>
-      <ul>
-        <li>Include pictures of love canal, to exposition the slide</li>
-      </ul>
+    <!-- PART 2: PERSISTENCE -->
+    <section id="persist" class="scene long canvas-scene" data-part="persist">
+      <div class="inner">
+        <!-- full-screen animation canvas: layers are sized to the screen by script.js -->
+        <figure class="canvas" id="diffusion">
+          <svg id="diff-svg" aria-label="Animated drawing: a drum dumps waste, a broom cleans up, and the clay leaks contamination back out"></svg>
+          <div class="note-row">
+          <p class="note n0"><b>1. Spill</b>Waste gets dumped, soaking down through the sand and into the clay. <i>(forward diffusion)</i></p>
+          <p class="note n1"><b>2. Cleanup</b>The spill and the groundwater get cleaned up, but the clay stays contaminated.</p>
+          <p class="note n2"><b>3. Relapse</b>The clay slowly leaks contamination back into the water. <i>(back diffusion)</i></p>
+          </div>
+          <button class="skip" type="button" aria-label="Skip to the next stage" title="Skip to the next stage">&gt;&gt;</button>
+          <div class="steps">
+            <button data-phase="0" class="on">1. Spill</button>
+            <button data-phase="1">2. Cleanup</button>
+            <button data-phase="2">3. Relapse</button>
+          </div>
+        </figure>
+        <h2><span class="num">02</span> It Doesn't Go Away</h2>
+        <p class="lead">Spilled chemicals soak into clay. After cleanup, they slowly leak back out.</p>
+      </div>
+    </section>
 
-      <h4>Part 2: Contamination Persistence</h4>
-      <ul>
-        <li>Include animations to demonstrate back-diffusion, as well as photos of contaminated sites.</li>
-      </ul>
+    <section class="scene" data-part="persist">
+      <div class="inner">
+        <div class="stats three">
+          <div class="stat seq tilt-r"><b>1,218</b><span>sites with contaminated groundwater under control (2023)</span></div>
+          <div class="stat seq tilt-l"><b>17 yrs</b><span>of pumping removed ~730 kg of solvent from one site</span></div>
+          <div class="stat seq tilt-r"><b>&lt;0.2 m</b><span>clay layers this thin can keep leaking</span></div>
+        </div>
+        <p class="callout"><strong>PFAS</strong> ("forever chemicals") from a Teflon plant reached the drinking water of <strong>100,000+</strong> people.</p>
+      </div>
+    </section>
 
-      <h4>Part 3: Bioaccumulation</h4>
-      <ul>
-        <li>Visual diagrams, animated</li>
-      </ul>
+    <section class="scene" data-part="persist">
+      <div class="inner">
+        <div class="split">
+          <div class="img-ph tilt-r" role="img" aria-label="Image placeholder: contaminated site">
+            <span>IMAGE<br><small>Contaminated site / sludge pond</small></span>
+          </div>
+          <div class="img-ph tilt-l" role="img" aria-label="Image placeholder: groundwater treatment">
+            <span>IMAGE<br><small>Pump-and-treat system</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <h4>Part 4: Cleanup legislation</h4>
-      <ul>
-        <li>Cards documenting legislation, etc.</li>
-      </ul>
+    <!-- PART 3: BIOACCUMULATION -->
+    <section id="bio" class="scene long" data-part="bio">
+      <div class="inner">
+        <h2><span class="num">03</span> Up the Food Chain</h2>
+        <p class="lead">Animals absorb contaminants. The higher up the food chain, the more builds up.</p>
+        <figure class="diagram" id="chain">
+          <div class="chain">
+            <div class="tier" data-n="2"><span class="name">water &amp; soil</span><div class="pile"></div></div>
+            <div class="arrow">&rarr;</div>
+            <div class="tier" data-n="5"><span class="name">small critters</span><div class="pile"></div></div>
+            <div class="arrow">&rarr;</div>
+            <div class="tier" data-n="12"><span class="name">fish</span><div class="pile"></div></div>
+            <div class="arrow">&rarr;</div>
+            <div class="tier" data-n="28"><span class="name">big birds</span><div class="pile"></div></div>
+          </div>
+          <figcaption>Each <span class="dot-inline"></span> = contaminant. It concentrates at each step up.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-      <h4>Part 5: Conclusion</h4>
-      <ul>
-        <li>Works cited and other boring stuff</li>
-      </ul>
+    <section class="scene photo-pairs" data-part="bio">   <!-- phones: each photo sits above its own stat boxes -->
+      <div class="inner">
+        <div class="stats three">
+          <div class="stat seq tilt-l"><b>10&ndash;23&times;</b><span>more lead in wild turkeys near a Missouri mining site</span></div>
+          <div class="stat seq tilt-r"><b>11 of 21</b><span>of those turkeys hit lead poisoning levels</span></div>
+          <div class="stat seq tilt-l"><b>22&ndash;43&times;</b><span>more PCBs &amp; dioxins in Lake Ontario gull eggs</span></div>
+        </div>
+        <div class="split">
+          <figure class="img-ph photo tilt-l">
+            <img src="images/turkey.jpg" alt="A large male wild turkey with a bare red and blue head walks across mowed grass in front of leafy shrubs. Photo by David Stonner, courtesy Missouri Department of Conservation.">
+            <figcaption>Male wild turkey <small>Photo: David Stonner, courtesy Missouri Department of Conservation</small></figcaption>
+          </figure>
+          <figure class="img-ph photo tilt-r">
+            <img src="images/gull.jpg" alt="A great black-backed gull calls out over its fluffy chicks in a nest built on a post above the water. Photo by Gordon Leggett, via Wikimedia Commons.">
+            <figcaption>Great black-backed gull with chicks <small>Photo: Gordon Leggett / Wikimedia Commons</small></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 4: LEGISLATION -->
+    <section id="law" class="scene" data-part="law">
+      <div class="inner">
+        <h2><span class="num">04</span> Cleanup Laws</h2>
+        <div class="cards">
+          <article class="card seq tilt-l"><span class="yr">1980</span><h3>Superfund (CERCLA)</h3><p>Federal power to respond to toxic sites + a trust fund for cleanup.</p></article>
+          <article class="card seq tilt-r"><span class="yr">1980s</span><h3>Early results</h3><p>2,000+ removal actions. $1B+ recovered from polluters.</p></article>
+          <article class="card seq tilt-l"><span class="yr">1999</span><h3>Redevelopment</h3><p>Cleaned sites turned into parks and playing fields.</p></article>
+          <article class="card seq tilt-r"><span class="yr">2018</span><h3>PFAS gap</h3><p>Only non-binding advice on PFAS in drinking water.</p></article>
+          <article class="card seq tilt-l"><span class="yr">Now</span><h3>PFAS rules</h3><p>Enforceable water limits, listed as hazardous, ~$1B to states.</p></article>
+          <article class="card warn seq tilt-r"><span class="yr">!</span><h3>Rebound</h3><p>At one Maryland site, levels passed cleanup, then rose again a year later.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" data-part="law">
+      <div class="inner">
+        <figure class="diagram" id="funding">
+          <h3>Annual Superfund funding</h3>
+          <div class="bars">
+            <div class="bar"><div class="fill" style="--h:1"></div><b>$2.6B</b><span>1999</span></div>
+            <div class="bar"><div class="fill" style="--h:0.2065"></div><b>$537M</b><span>2024</span></div>
+          </div>
+          <figcaption>Over 1,300 sites on the list, less money every year.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- PART 5: CONCLUSION -->
+    <section id="end" class="scene plain" data-part="end">
+      <div class="inner">
+        <h2><span class="num">05</span> So...</h2>
+        <p class="big">Superfund helped. But contamination outlasts cleanup.</p>
+        <ul class="takeaways">
+          <li>Keep watching sites after they're "done."</li>
+          <li>Keep funding cleanup.</li>
+          <li>Learn from what worked and what didn't.</li>
+        </ul>
+        <details class="cited">
+          <summary>Works Cited</summary>
+          <ul>
+            <li>Blue, Julie, et al. "Contaminant Back Diffusion from Low-Conductivity Matrices: Case Studies of Remedial Strategies." <i>Water</i>, vol. 15, no. 3, 2023, article 570, https://doi.org/10.3390/W15030570.</li>
+            <li>Boorstein, Margaret F., and Karen N. Kähler. "Superfund Legislation and Cleanup Activities." EBSCO Research Starters, EBSCO, 2020, www.ebsco.com/research-starters/environmental-sciences/superfund-legislation-and-cleanup-activities. Accessed 21 Oct. 2026.</li>
+            <li>"EPA Proposes Two New Rulemakings Set to Shape Safe Drinking Water Act Regulation of PFAS." Morgan Lewis, June 2026, www.morganlewis.com/pubs/2026/06/epa-proposes-two-new-rulemakings-set-to-shape-safe-drinking-water-act-regulation-of-pfas. Accessed 12 Nov. 2026.</li>
+            <li>"Great Black-Backed Gull." <i>The Wildlife Hub</i>. N.p., n.d. Web. 5 Dec. 2026.</li>
+            <li>"Key EPA Actions to Address PFAS." US Environmental Protection Agency, 1 July 2026, www.epa.gov/pfas/key-epa-actions-address-pfas. Accessed 12 Nov. 2026.</li>
+            <li>Kiessling, Brittany, and Keely Maxwell. "Conceptualizing and Capturing Outcomes of Environmental Cleanup at Contaminated Sites." <i>Environment and Society: Advances in Research</i>, vol. 12, 2021, pp. 164–80, https://doi.org/10.3167/ares.2021.120110.</li>
+            <li>Knott, Katrina K., et al. "Tissue metal concentrations and toxicity in wild turkeys following chronic exposure to mining-contaminated soils in southeast Missouri, USA." <i>Ecotoxicology</i>, vol. 35, no. 5, 2026, article 109. ProQuest, https://doi.org/10.1007/s10646-026-03092-x.</li>
+            <li>Kray, Jeff B., and Sarah J. Wightman. "Contaminants of Emerging Concern: A New Frontier for Hazardous Waste and Drinking Water Regulation." <i>Natural Resources &amp; Environment</i>, vol. 32, no. 4, 2018, pp. 36–40. <i>JSTOR</i>, https://www.jstor.org/stable/26418851. Accessed 26 Oct. 2026.</li>
+            <li>Pekarik, Cynthia, et al. "Organochlorine Contaminants, Immunocompetence and Vitellogenin in Herring Gulls (Larus Argentatus) and Great Black-Backed Gulls (Larus Marinus) Nesting on Lake Ontario in 2001-2002." <i>Waterbirds: The International Journal of Waterbird Biology</i>, vol. 39, 2016, pp. 180–201. <i>JSTOR</i>, http://www.jstor.org/stable/26428206. Accessed 26 Oct. 2026.</li>
+            <li>Rockhill, Sarah M., et al. "Proximity to Superfund Sites and Cancer Incidence in the South Atlantic United States." <i>Journal of Environmental Health</i>, vol. 88, no. 4, Nov. 2025, pp. 18–26, https://doi.org/10.70387/001c.147152.</li>
+            <li>Stonner, David. <i>Wild Turkey Male</i>. n.d. Photograph. <i>Missouri Department of Conservation</i>. Conservation Commission of Missouri, 19 Apr. 2025. Web. 5 Dec. 2026.</li>
+            <li>"Superfund's 40th Anniversary - A Look-Back at the Decades." US Environmental Protection Agency, 9 Feb. 2026, www.epa.gov/superfund/superfunds-40th-anniversary-look-back-decades. Accessed 12 Nov. 2026.</li>
+          </ul>
+        </details>
+        <footer>
+          <p>&copy; 2026 Alex Shao &middot; English Writing 112</p>
+        </footer>
+      </div>
     </section>
   </main>
 
-  <footer>
-    <p>&copy; 2026 Alex Shao</p>
-  </footer>
+
+  <script src="drawings.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
