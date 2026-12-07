@@ -17,7 +17,7 @@
   --bw-mid: var(--mid);
   /* paper fibre grain, laid over every board layer */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --hand: "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Comic Neue", cursive;
+  --hand: "Patrick Hand", "Comic Sans MS", "Chalkboard SE", cursive;
   --type: "Courier New", Courier, monospace;
 }
 
@@ -33,13 +33,13 @@ body {
   margin: 0;
   background: var(--grain), var(--bg);
   color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: Pangolin, "Patrick Hand", "Comic Sans MS", cursive;
   font-size: 1.15rem;
   line-height: 1.55;
   overflow-x: hidden;
 }
 
-h1, h2, h3 { font-family: var(--type); margin: 0 0 .5em; }
+h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margin: 0 0 .5em; }   /* Poetsen One has one weight: no faux bold */
 
 /* ---------- hero ---------- */
 .hero { text-align: center; }
@@ -109,10 +109,12 @@ h1, h2, h3 { font-family: var(--type); margin: 0 0 .5em; }
 .scene h2 { font-size: clamp(2rem, 6vw, 3.2rem); }
 .num {   /* embossed label-maker tape */
   display: inline-block;
-  font-family: var(--type);
+  font-family: "Grechen Fuemen", var(--type);
   background: var(--paper);
   color: var(--ink);
-  padding: 0 .3em;
+  padding: 0 .65em;               /* a longer strip of tape */
+  letter-spacing: .1em;
+  -webkit-text-stroke: .03em currentColor;   /* a touch bolder (the font has only one weight) */
   transform: rotate(-6deg);
   margin-right: .3em;
   box-shadow: var(--glue);
