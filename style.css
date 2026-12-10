@@ -520,6 +520,16 @@ h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margi
 }
 .to-top:hover, .to-top:focus-visible { background: var(--ink); color: var(--paper); outline: 2px solid var(--paper); }
 .to-top:active { translate: 2px 3px; box-shadow: none; }
+.paper-link {                      /* quiet text link right above Works Cited */
+  align-self: flex-start;
+  margin-top: 2.5rem;
+  font-size: .95rem;
+  color: rgba(238, 236, 230, .7);   /* dimmed paper (not opacity: script.js fades slide items in with it) */
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+.paper-link:hover, .paper-link:focus-visible { color: var(--paper); }
+.paper-link + .cited { margin-top: .8rem; }
 footer { text-align: center; padding: 2rem 1rem; font-family: var(--type); font-size: .9rem; color: var(--paper); }
 
 /* ---------- side nav dots ---------- */
