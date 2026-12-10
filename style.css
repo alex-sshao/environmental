@@ -506,6 +506,20 @@ h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margi
 .cited ul { list-style: none; padding: 0; font-size: .85rem; }
 .cited li { padding-left: 2em; text-indent: -2em; margin: .6em 0; overflow-wrap: anywhere; }
 
+.to-top {                          /* scrap of paper taped at the end of the page */
+  align-self: center;
+  margin-top: 2.5rem;
+  padding: .45em 1.1em;
+  font: bold 1.1rem var(--type);
+  letter-spacing: .04em;
+  color: var(--ink);
+  background: var(--paper);
+  text-decoration: none;
+  box-shadow: var(--glue);
+  rotate: -1.5deg;
+}
+.to-top:hover, .to-top:focus-visible { background: var(--ink); color: var(--paper); outline: 2px solid var(--paper); }
+.to-top:active { translate: 2px 3px; box-shadow: none; }
 footer { text-align: center; padding: 2rem 1rem; font-family: var(--type); font-size: .9rem; color: var(--paper); }
 
 /* ---------- side nav dots ---------- */

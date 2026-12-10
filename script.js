@@ -797,7 +797,7 @@ const makeStepper = ({ scene, stops, segments, skipBtn }) => {
   return api;
 };
 
-// side-nav dots always work, even mid-animation: any stage playing (or arrow-key glide)
+// side-nav dots (and "Back to top") always work, even mid-animation: any stage playing (or arrow-key glide)
 // is stopped, the page is unlocked, and the jump passes straight through the stepped slides
 (() => {
   const endNav = () => {
@@ -805,7 +805,7 @@ const makeStepper = ({ scene, stops, segments, skipBtn }) => {
     steppers.forEach((s) => s.settle(false));
   };
   let navTimer = 0;
-  document.querySelectorAll(".dots a").forEach((a) => a.addEventListener("click", () => {
+  document.querySelectorAll(".dots a, .to-top").forEach((a) => a.addEventListener("click", () => {
     nav.glideId++;                                             // stop a glide in progress
     nav.gliding = false;
     nav.navigating = true;
