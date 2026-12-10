@@ -353,6 +353,7 @@ h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margi
 }
 .skip:hover { background: var(--ink); color: var(--paper); border-color: var(--paper); }
 .skip:active { translate: 2px 3px; box-shadow: none; }
+.diagram .skip { right: -1rem; bottom: -1rem; }   /* food chain: hangs off the paper's bottom-right corner */
 
 /* note captions: a row in the sky, right of the heading; each stays once it appears */
 .note-row {
@@ -398,25 +399,39 @@ h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margi
 .note.n1 { rotate: 2deg; top: .6rem; }   /* nudged down without shrinking it (script.js owns translate) */
 .note.n2 { rotate: -1.5deg; }
 
-/* food chain */
-.chain { display: flex; align-items: flex-end; justify-content: space-between; gap: .4rem; }
-.tier { flex: 1; text-align: center; }
-.tier .name {   /* label-maker strip */
-  display: inline-block;
+/* food chain: a bottom-up pyramid. Each level holds the same number of dots in a smaller box,
+   so they crowd together going up (the dots travel up through them, moved by script.js) */
+.chain {
+  display: flex;
+  position: relative;               /* the travelling dots are placed in its pixels */
+  flex-direction: column-reverse;   /* first level (water & soil) sits at the bottom */
+  align-items: center;
+  gap: .15rem;
+}
+.tier {
+  position: relative;
+  width: var(--w);
+}
+.tier:nth-child(1) { --w: 100%; --h: 74px; }
+.tier:nth-child(3) { --w: 68%;  --h: 62px; }
+.tier:nth-child(5) { --w: 42%;  --h: 52px; }
+.tier:nth-child(7) { --w: 24%;  --h: 44px; }
+.tier .name {   /* label-maker strip, stuck over the box's top-left corner */
+  position: absolute;
+  z-index: 1;
+  top: -.75em; left: -.5em;
+  white-space: nowrap;
   font: bold .85rem var(--type);
-  margin-bottom: .5rem;
   padding: .1em .5em;
   background: var(--bw-ink);
   color: var(--bw-paper);
   letter-spacing: .05em;
   rotate: -2deg;
 }
-.tier:nth-child(even) .name { rotate: 1.5deg; }
+.tier:nth-child(3) .name, .tier:nth-child(7) .name { rotate: 1.5deg; }
 .pile {
-  display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start;
-  gap: 3px;
-  min-height: 110px;
-  padding: 6px;
+  position: relative;
+  height: var(--h);
   border: 2.5px solid var(--bw-ink);
   border-radius: 4px 12px 5px 14px / 12px 4px 14px 5px;
   background:
@@ -424,17 +439,18 @@ h1, h2, h3 { font-family: "Poetsen One", var(--type); font-weight: normal; margi
     var(--bw-paper-2);
   filter: url(#rough);
 }
-.tier:nth-child(3) .pile { transform: rotate(1deg); }
-.tier:nth-child(7) .pile { transform: rotate(-1.5deg); }
-.pile i, .dot-inline {
+.tier:nth-child(3) .pile { transform: rotate(.6deg); }
+.tier:nth-child(7) .pile { transform: rotate(-1.2deg); }
+.chain > i { position: absolute; z-index: 2; left: 0; top: 0; }   /* travelling dots (script.js) */
+.chain > i, .dot-inline {
   display: inline-block;
   width: 12px; height: 12px;
   border-radius: 50% 45% 55% 48%;   /* hand-inked, not quite round */
   background: radial-gradient(circle at 35% 35%, #4a4a4a 0 18%, var(--bw-ink) 24%);
   border: 0;
 }
-.pile i { transform: scale(0); }
-.arrow { font-size: 2rem; font-family: var(--hand); padding-bottom: 40px; color: var(--bw-ink); }
+.chain > i { transform: scale(0); }
+.arrow { font-size: 1.6rem; line-height: 1; font-family: var(--hand); color: var(--bw-ink); }
 
 /* funding bars */
 #funding h3 { text-align: center; }
@@ -511,9 +527,10 @@ footer { text-align: center; padding: 2rem 1rem; font-family: var(--type); font-
 /* ---------- responsive ---------- */
 @media (max-width: 700px) {
   .split, .stats, .stats.three, .cards { grid-template-columns: 1fr; }
-  .chain { flex-direction: column; align-items: stretch; }
-  .arrow { rotate: 90deg; padding: 0; text-align: center; }
-  .pile { min-height: 50px; }
+  .tier:nth-child(1) { --w: 100%; --h: 72px; }   /* narrow screens: a squatter pyramid so 20 dots still fit up top */
+  .tier:nth-child(3) { --w: 78%;  --h: 66px; }
+  .tier:nth-child(5) { --w: 56%;  --h: 62px; }
+  .tier:nth-child(7) { --w: 36%;  --h: 58px; }
   .dots { display: none; }
 }
 /* phones: slides stay fixed full-screen layers that crossfade, like on desktop.

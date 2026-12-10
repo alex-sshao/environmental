@@ -272,17 +272,73 @@ const diffusion = (() => {
 })();
 
 // ---------- food chain ----------
-const chainDots = (() => {
-  const dots = [];
-  document.querySelectorAll("#chain .tier").forEach((tier) => {
-    const pile = tier.querySelector(".pile");
-    for (let i = 0; i < +tier.dataset.n; i++) {
-      const d = document.createElement("i");
-      pile.appendChild(d);
-      dots.push(d);
-    }
-  });
-  return dots;
+// Bottom-up pyramid with ONE set of dots (data-n on .chain): they appear in the bottom box,
+// then hop up into each smaller box in turn, so the same amount ends up more and more crowded.
+// Each dot has its own non-overlapping spot in every box; spots are measured in .chain pixels.
+const foodChain = (() => {
+  const chain = document.querySelector("#chain .chain");
+  if (!chain) return null;
+  const N = +chain.dataset.n || 20, DOT = 12, GAP = 3;
+  const piles = [...chain.querySelectorAll(".pile")];
+  let seed = 3;                                            // same scatter every load
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const dots = Array.from({ length: N }, () => chain.appendChild(document.createElement("i")));
+  const jitter = piles.map(() => dots.map(() => [rnd(), rnd(), rnd()]));   // fixed, so a resize only re-fits
+  let spots = [];                                          // spots[box][dot] = [x, y] in .chain px
+
+  // split each box into a grid of cells at least one dot (+ gap) big, give each dot its own
+  // random cell, and nudge it around inside that cell
+  const scatter = () => {
+    spots = piles.map((pile, b) => {
+      const tier = pile.offsetParent;                        // .tier (positioned), inside .chain
+      const ox = tier.offsetLeft + pile.offsetLeft + pile.clientLeft;
+      const oy = tier.offsetTop + pile.offsetTop + pile.clientTop;
+      const w = pile.clientWidth - 2 * GAP, h = pile.clientHeight - 2 * GAP;
+      let cols = Math.max(1, Math.floor(w / (DOT + GAP))), rows = Math.max(1, Math.floor(h / (DOT + GAP)));
+      while (cols * rows < N) cols++;                       // tiny box: squeeze rather than drop dots
+      const cells = Array.from({ length: cols * rows }, (_, k) => k);
+      const cw = Math.max(w, 0) / cols, ch = Math.max(h, 0) / rows;
+      return dots.map((_, k) => {
+        const [cell] = cells.splice(Math.floor(jitter[b][k][0] * cells.length), 1);   // take a free cell
+        const c = cell % cols, r = Math.floor(cell / cols);
+        return [ox + GAP + c * cw + Math.max(0, cw - DOT) * jitter[b][k][1],
+                oy + GAP + r * ch + Math.max(0, ch - DOT) * jitter[b][k][2]];
+      });
+    });
+  };
+  scatter();
+  addEventListener("resize", scatter);
+  addEventListener("load", scatter);
+  document.fonts?.ready.then(scatter);                     // label fonts can shift the layout
+
+  // a: the slide's animation progress (0..1)
+  //   0.06-0.22  dots pop into the bottom box, one after another
+  //   then three moves, one per step up; each dot leaves a little after the one before
+  const MOVES = [[0.28, 0.46], [0.5, 0.68], [0.72, 0.9]];
+  // played as one stage: the moves, with the still gaps between them as short pauses
+  const phases = [
+    { a: 0,    b: 0.22, move: true },                      // dots pop into the bottom box
+    { a: 0.22, b: 0.28 }, { a: 0.28, b: 0.46, move: true },
+    { a: 0.46, b: 0.5 },  { a: 0.5,  b: 0.68, move: true },
+    { a: 0.68, b: 0.72 }, { a: 0.72, b: 0.92, move: true },
+  ];
+  const render = (a) => {
+    if (!spots.length) return;
+    dots.forEach((d, k) => {
+      const pop = ramp(a, 0.06 + (k / N) * 0.12, 0.06 + (k / N) * 0.12 + 0.04);
+      let [x, y] = spots[0][k];
+      MOVES.forEach(([m0, m1], step) => {
+        const len = (m1 - m0) * 0.45, st = m0 + (k / N) * (m1 - m0 - len);
+        const t = ease(ramp(a, st, st + len));
+        if (t <= 0) return;
+        const [x1, y1] = spots[step + 1][k];
+        x = lerp(x, x1, t);
+        y = lerp(y, y1, t) - Math.sin(t * Math.PI) * 14;    // little hop on the way up
+      });
+      d.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(pop < 1 ? pop * 1.25 : 1).toFixed(3)})`;
+    });
+  };
+  return { render, phases };
 })();
 
 // ---------- funding bars: same number of segments per bar ----------
@@ -462,14 +518,7 @@ function update(offset = 0) {
 
     if (s.diffusion) diffusion.render(a);
 
-    if (s.chain) {
-      const n = chainDots.length;
-      chainDots.forEach((d, i) => {
-        const st = 0.08 + (i / n) * 0.72;
-        const t = ramp(a, st, st + 0.08);
-        d.style.transform = `scale(${(t < 1 ? t * 1.25 : 1).toFixed(3)})`;
-      });
-    }
+    if (s.chain && foodChain) foodChain.render(a);
 
     if (s.funding) {
       // both bars add segment i at the same moment; each segment grows quickly
@@ -514,9 +563,9 @@ addEventListener("scroll", requestUpdate, { passive: true });
 addEventListener("resize", () => { visualY = scrollY; requestUpdate(); });
 update();
 
-// ---------- diffusion stepper ----------
-// Inside the back-diffusion slide, one scroll input (wheel notch / trackpad
-// swipe / key / touch swipe) plays the next stage by itself.
+// ---------- steppers: animations that play one stage per input ----------
+// Inside a stepped slide (the back-diffusion drawing, the food chain), one scroll
+// input (wheel notch / trackpad swipe / key / touch swipe) plays the next stage by itself.
 //
 // Browsers only let a page cancel the *first* wheel event of a gesture, so a
 // swipe that starts above the slide can't be stopped by preventDefault. So
@@ -524,13 +573,21 @@ update();
 // you're inside the slide: native scrolling and momentum stop, wheel/key/touch
 // input still arrives and is turned into steps. Arriving is detected from the
 // scroll position itself, whatever caused it.
-const stepper = (() => {
-  const scene = scenes.find((s) => s.diffusion).el;
-  const root = document.documentElement;
-  const stops = [0, ...diffusion.holds];   // a-values: start, after spill, after cleanup, end
-  const STEP_MS = 2800;                    // how long stages 1 and 3 take to play
-  const SWEEP_PX_S = 650;                  // broom speed, px per second, on every screen
-  const LEAD_MS = 700, TAIL_MS = 500;      // stage 2: before the broom comes in / after it leaves
+//
+// Each stepped slide gets its own stepper (makeStepper); arrow-key glides and side-nav
+// jumps are shared between them, since they pass through every slide.
+const EASES = { io: ease, in: (t) => t * t, out: (t) => 1 - (1 - t) * (1 - t), lin: (t) => t };
+const QUIET_MS = 220;                      // gap that ends a gesture (eats trackpad momentum)
+const STEP_EPS = 2;
+const root = document.documentElement;
+const steppers = [];
+const nav = { gliding: false, navigating: false, glideId: 0 };   // shared between the steppers
+
+// scene: the slide; stops: a-values to rest at (first = its start, last = its end);
+// segments(): the stages as [{ a, b, ms, e }] pieces covering stops[0]..last, played in order;
+// skipBtn: optional ">>" button
+const makeStepper = ({ scene, stops, segments, skipBtn }) => {
+  const EPS = STEP_EPS;
 
   // a (animation progress) <-> scroll position
   const aToY = (a) => {
@@ -542,23 +599,11 @@ const stepper = (() => {
     return (y - scene.getBoundingClientRect().top - scrollY - animStart(vh)) / animSpan(scene.offsetHeight, vh);
   };
 
-  // Stage timing as segments of a. Stage 2 is split so the sweep itself runs at a
-  // constant px/second (its length follows the screen width); the broom is off
-  // screen where the speed changes, so the joins never show.
-  const EASES = { io: ease, in: (t) => t * t, out: (t) => 1 - (1 - t) * (1 - t), lin: (t) => t };
+  // the part of the stage timeline between a0 and a1 (either direction)
   const timeline = (a0, a1) => {
-    const [h1, h2, h3] = diffusion.holds, [s0, s1] = diffusion.SWEEP;
-    const sweepMs = (diffusion.sweepPx() / SWEEP_PX_S) * 1000;
-    const full = [
-      { a: 0,  b: h1, ms: STEP_MS, e: "io" },            // 1. spill
-      { a: h1, b: s0, ms: LEAD_MS, e: "in" },            // 2. drum fades, broom about to enter
-      { a: s0, b: s1, ms: sweepMs, e: "lin" },           //    the sweep: constant speed
-      { a: s1, b: h2, ms: TAIL_MS, e: "out" },           //    broom gone, note 2 settles
-      { a: h2, b: h3, ms: STEP_MS, e: "io" },            // 3. years later
-    ];
     const lo = Math.min(a0, a1), hi = Math.max(a0, a1), fwd = a1 >= a0;
     const segs = [];
-    for (const g of full) {
+    for (const g of segments()) {
       if (g.b <= lo || g.a >= hi) continue;
       const f0 = Math.max(g.a, lo), f1 = Math.min(g.b, hi);
       const frac = (f1 - f0) / (g.b - g.a);
@@ -568,21 +613,14 @@ const stepper = (() => {
     }
     return fwd ? segs : segs.reverse();
   };
-  const QUIET_MS = 220;                    // gap that ends a gesture (eats trackpad momentum)
-  const EPS = 2;
 
   let playing = false;
   let armed = true;                        // false right after a step, until the gesture goes quiet
   let lastInput = 0;
   let locked = false;
-  let navigating = false;                  // side-nav jump in progress: don't hijack it
   let lastY = scrollY;
 
-  const stopYs = () => {
-    const vh = window.innerHeight;
-    const top = scene.getBoundingClientRect().top + scrollY;
-    return stops.map((a) => top + animStart(vh) + a * animSpan(scene.offsetHeight, vh));
-  };
+  const stopYs = () => stops.map(aToY);
   // -1 above the slide, 0 inside it (between the first and last stop), 1 below it
   const where = (y, ys) => (y < ys[0] - EPS ? -1 : y > ys[ys.length - 1] + EPS ? 1 : 0);
 
@@ -594,13 +632,13 @@ const stepper = (() => {
 
   let playId = 0;                          // bumped to cancel a stage that's playing
   let playTarget = 0;                      // where the stage that's playing will end
-  let gliding = false;                     // arrow-key glide between slides in progress
   const playTo = (target) => {
     const id = ++playId;
+    nav.glideId++;                                             // cancel any glide
     playTarget = target;
     playing = true;
-    gliding = false;
-    navigating = false;
+    nav.gliding = false;
+    nav.navigating = false;
     lock(true);
     // plays for everyone, reduced-motion included: each stage is started by the reader's own input
     const segs = timeline(yToA(scrollY), yToA(target));
@@ -620,6 +658,9 @@ const stepper = (() => {
     requestAnimationFrame(tick);
   };
 
+  const nextStop = (dir, ys, y) =>
+    dir > 0 ? ys.find((v) => v > y + EPS) : [...ys].reverse().find((v) => v < y - EPS);
+
   // one input while inside the slide: play the next/previous stage, or leave at either end
   const step = (dir, delta) => {
     const ys = stopYs(), y = scrollY;
@@ -628,13 +669,13 @@ const stepper = (() => {
       scrollTo({ top: y + dir * Math.max(Math.abs(delta), 24), behavior: "instant" });
       return;
     }
-    playTo(dir > 0 ? ys.find((v) => v > y + EPS) : [...ys].reverse().find((v) => v < y - EPS));
+    playTo(nextStop(dir, ys, y));
   };
 
   // arriving / leaving, detected from where the page actually is
   addEventListener("scroll", () => {
     const y = scrollY;
-    if (!playing && !navigating) {
+    if (!playing && !nav.navigating) {
       const ys = stopYs();
       const was = where(lastY, ys), now = where(y, ys);
       if (now !== 0) lock(false);
@@ -650,14 +691,14 @@ const stepper = (() => {
     const now = performance.now();
     const quiet = now - lastInput > QUIET_MS;
     lastInput = now;
-    if (playing || gliding) return;
+    if (playing || nav.gliding) return;
     if (!armed) {
       if (!quiet) return;
       armed = true;
     }
     if (dir) step(dir, delta);
   };
-  const ours = () => locked || playing || gliding;
+  const ours = () => locked || playing || nav.gliding;   // a glide also swallows input until it lands
 
   addEventListener("wheel", (e) => {
     if (e.ctrlKey) return;                                     // ctrl+wheel = zoom
@@ -685,38 +726,21 @@ const stepper = (() => {
     if (!ours()) return;
     e.preventDefault();
     const dy = ty - e.touches[0].clientY;                      // > 0 = swiping up = scrolling down
-    if (playing || used || Math.abs(dy) < 24) return;
+    if (playing || nav.gliding || used || Math.abs(dy) < 24) return;
     used = true;
     step(Math.sign(dy), dy);
   }, { passive: false });
-
-  // side-nav dots: unlock and let the jump pass straight through the slide
-  const endNav = () => { navigating = false; lastY = scrollY; if (where(scrollY, stopYs()) === 0) lock(true); };
-  let navTimer = 0;
-  document.querySelectorAll(".dots a").forEach((a) => a.addEventListener("click", () => {
-    navigating = true;
-    lock(false);
-    clearTimeout(navTimer);
-    navTimer = setTimeout(endNav, 400);                        // in case the page doesn't move at all
-  }));
-  addEventListener("scroll", () => {                          // nav jump is over once scrolling stops
-    if (!navigating) return;
-    clearTimeout(navTimer);
-    navTimer = setTimeout(endNav, 160);
-  }, { passive: true });
-
-  // page loaded / restored part-way into the slide
-  if (where(scrollY, stopYs()) === 0) lock(true);
 
   // skip one stage: finish the one that's playing instantly, or jump straight to the
   // end of the next one. After the last stage it moves on to the next slide.
   const skip = () => {
     const ys = stopYs(), y = scrollY;
     const target = playing ? playTarget : ys.slice(1).find((v) => v > y + EPS);
-    playId++;                                                  // cancel any stage or glide in progress
+    playId++;                                                  // cancel the stage in progress
+    nav.glideId++;                                             // ...and any glide
     playing = false;
-    gliding = false;
-    navigating = false;
+    nav.gliding = false;
+    nav.navigating = false;
     armed = true;
     if (target === undefined) {                                // already at the end: next slide
       lock(false);
@@ -731,49 +755,114 @@ const stepper = (() => {
     }
     lastY = scrollY;                                           // not an "arrival"
   };
-  diffusion.fig.querySelector(".skip").addEventListener("click", skip);
+  skipBtn?.addEventListener("click", skip);
 
   // left/right arrows inside the slide: play the next / previous stage.
   // Returns false at either end (or outside the slide) so the slide-to-slide nav takes over.
   const arrow = (dir) => {
-    if (gliding || playing) return true;                       // busy: ignore, like scrolling
+    if (playing) return true;                                  // busy: ignore, like scrolling
     if (!locked) return false;
     const ys = stopYs(), y = scrollY;
     if ((dir > 0 && y >= ys[ys.length - 1] - EPS) || (dir < 0 && y <= ys[0] + EPS)) return false;
-    playTo(dir > 0 ? ys.find((v) => v > y + EPS) : [...ys].reverse().find((v) => v < y - EPS));
+    playTo(nextStop(dir, ys, y));
     return true;
   };
 
-  // smooth, timed scroll to another slide (arrow keys): the fades and builds on the
-  // way play out. Passes through the animation without triggering it; if it ends
-  // at the animation's start coming from above, stage 1 plays as usual.
-  const glide = (target) => {
-    const id = ++playId;
-    playing = false;
-    gliding = true;
-    navigating = true;
-    lock(false);
-    const y0 = scrollY, t0 = performance.now();
-    const fromAbove = where(y0, stopYs()) === -1;
-    const dur = clamp((Math.abs(target - y0) / innerHeight) * 700, 900, 2200);   // ~0.7s per screen
-    const tick = (t) => {
-      if (id !== playId) return;                               // cancelled (skip / stage)
-      const k = clamp((t - t0) / dur);
-      scrollTo({ top: lerp(y0, target, ease(k)), behavior: "instant" });
-      if (k < 1) { requestAnimationFrame(tick); return; }
-      gliding = false;
-      navigating = false;
-      lastY = scrollY;
-      const ys = stopYs();
-      if (where(scrollY, ys) === 0) {
-        if (fromAbove) playTo(ys[1]);                          // arrived at the animation: play stage 1
-        else lock(true);
-      }
-    };
-    requestAnimationFrame(tick);
+  // a side-nav jump or glide has finished at the current position
+  const settle = (fromAbove) => {
+    lastY = scrollY;
+    const ys = stopYs();
+    if (where(scrollY, ys) !== 0) return;
+    if (fromAbove) playTo(ys[1]);                              // arrived at the animation: play stage 1
+    else lock(true);
   };
 
-  return { playTo, stopYs, arrow, glide, get playing() { return playing; } };
+  // page loaded / restored part-way into the slide
+  if (where(scrollY, stopYs()) === 0) lock(true);
+
+  // stop whatever is playing and let go of the page (side-nav jumps)
+  const release = () => {
+    playId++;
+    playing = false;
+    armed = true;
+    lock(false);
+  };
+
+  const api = {
+    scene, playTo, stopYs, arrow, settle, lock, release,
+    above: (y) => where(y, stopYs()) === -1,
+    get playing() { return playing; },
+  };
+  steppers.push(api);
+  return api;
+};
+
+// side-nav dots always work, even mid-animation: any stage playing (or arrow-key glide)
+// is stopped, the page is unlocked, and the jump passes straight through the stepped slides
+(() => {
+  const endNav = () => {
+    nav.navigating = false;
+    steppers.forEach((s) => s.settle(false));
+  };
+  let navTimer = 0;
+  document.querySelectorAll(".dots a").forEach((a) => a.addEventListener("click", () => {
+    nav.glideId++;                                             // stop a glide in progress
+    nav.gliding = false;
+    nav.navigating = true;
+    steppers.forEach((s) => s.release());
+    clearTimeout(navTimer);
+    navTimer = setTimeout(endNav, 400);                        // in case the page doesn't move at all
+  }));
+  addEventListener("scroll", () => {                          // nav jump is over once scrolling stops
+    if (!nav.navigating || nav.gliding) return;
+    clearTimeout(navTimer);
+    navTimer = setTimeout(endNav, 160);
+  }, { passive: true });
+})();
+
+// smooth, timed scroll to another slide (arrow keys): the fades and builds on the
+// way play out. Passes through stepped slides without triggering them; if it ends at
+// one's start coming from above, its first stage plays as usual.
+const glide = (target) => {
+  const id = ++nav.glideId;
+  nav.gliding = true;
+  nav.navigating = true;
+  steppers.forEach((s) => s.lock(false));
+  const y0 = scrollY, t0 = performance.now();
+  const fromAbove = steppers.map((s) => s.above(y0));
+  const dur = clamp((Math.abs(target - y0) / innerHeight) * 700, 900, 2200);   // ~0.7s per screen
+  const tick = (t) => {
+    if (id !== nav.glideId) return;                            // cancelled (skip / stage)
+    const k = clamp((t - t0) / dur);
+    scrollTo({ top: lerp(y0, target, ease(k)), behavior: "instant" });
+    if (k < 1) { requestAnimationFrame(tick); return; }
+    nav.gliding = false;
+    nav.navigating = false;
+    steppers.forEach((s, i) => s.settle(fromAbove[i]));
+  };
+  requestAnimationFrame(tick);
+};
+
+// back-diffusion drawing: spill, broom sweep, years later
+const stepper = (() => {
+  const STEP_MS = 2800;                    // how long stages 1 and 3 take to play
+  const SWEEP_PX_S = 650;                  // broom speed, px per second, on every screen
+  const LEAD_MS = 700, TAIL_MS = 500;      // stage 2: before the broom comes in / after it leaves
+  const [h1, h2, h3] = diffusion.holds, [s0, s1] = diffusion.SWEEP;
+  // Stage 2 is split so the sweep itself runs at a constant px/second (its length follows
+  // the screen width); the broom is off screen where the speed changes, so the joins never show.
+  return makeStepper({
+    scene: scenes.find((s) => s.diffusion).el,
+    stops: [0, h1, h2, h3],                // start, after spill, after cleanup, end
+    skipBtn: diffusion.fig.querySelector(".skip"),
+    segments: () => [
+      { a: 0,  b: h1, ms: STEP_MS, e: "io" },                                     // 1. spill
+      { a: h1, b: s0, ms: LEAD_MS, e: "in" },                                     // 2. drum fades, broom about to enter
+      { a: s0, b: s1, ms: (diffusion.sweepPx() / SWEEP_PX_S) * 1000, e: "lin" },  //    the sweep: constant speed
+      { a: s1, b: h2, ms: TAIL_MS, e: "out" },                                    //    broom gone, note 2 settles
+      { a: h2, b: h3, ms: STEP_MS, e: "io" },                                     // 3. years later
+    ],
+  });
 })();
 
 // diffusion buttons jump to that stage (and play it)
@@ -781,18 +870,31 @@ diffusion.buttons.forEach((b, i) => b.addEventListener("click", () => {
   if (!stepper.playing) stepper.playTo(stepper.stopYs()[i + 1]);
 }));
 
+// food chain: the whole thing plays from one input, pausing briefly between steps up
+if (foodChain) {
+  const MOVE_MS = 1500, PAUSE_MS = 250;
+  const ph = foodChain.phases;
+  makeStepper({
+    scene: scenes.find((s) => s.chain).el,
+    stops: [ph[0].a, ph[ph.length - 1].b],                 // just the start and the end
+    skipBtn: document.querySelector("#chain .skip"),
+    segments: () => ph.map((p) => ({ a: p.a, b: p.b, ms: p.move ? MOVE_MS : PAUSE_MS, e: p.move ? "io" : "lin" })),
+  });
+}
+
 // ---------- left / right arrows: stage by stage, slide by slide ----------
 // Each slide's "entirety" is the scroll position where everything on it has
 // finished appearing. → glides to the next such position, ← to the previous one.
-// Inside the animation the arrows play stages instead (see stepper.arrow).
+// Inside a stepped slide the arrows play stages instead (see makeStepper's arrow).
 (() => {
   const EPS = 2;
   const targets = () => {
     const vh = innerHeight;
     const max = document.documentElement.scrollHeight - vh;
     return scenes.map((s) => {
-      if (s.diffusion) {                                       // in from before: its start (plays stage 1);
-        const ys = stepper.stopYs();                           // back from after: the finished drawing
+      const st = steppers.find((t) => t.scene === s.el);
+      if (st) {                                                // in from before: its start (plays stage 1);
+        const ys = st.stopYs();                                // back from after: the finished animation
         return { fwd: ys[0], back: ys[ys.length - 1] };
       }
       const top = s.el.getBoundingClientRect().top + scrollY;
@@ -810,12 +912,13 @@ diffusion.buttons.forEach((b, i) => b.addEventListener("click", () => {
     if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
     e.preventDefault();
     const dir = e.key === "ArrowRight" ? 1 : -1;
-    if (stepper.arrow(dir)) return;
+    if (nav.gliding) return;                                   // busy: ignore, like scrolling
+    if (steppers.some((s) => s.arrow(dir))) return;
     const y = scrollY, T = targets();
     const c = dir > 0 ? T.map((t) => t.fwd).filter((v) => v > y + EPS)
                       : T.map((t) => t.back).filter((v) => v < y - EPS);
     if (!c.length) return;
-    stepper.glide(dir > 0 ? Math.min(...c) : Math.max(...c));   // smooth: fades + builds play on the way
+    glide(dir > 0 ? Math.min(...c) : Math.max(...c));          // smooth: fades + builds play on the way
   });
 })();
 

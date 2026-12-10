@@ -52,7 +52,7 @@
     <a href="#intro" data-part="intro" title="Love Canal"></a>
     <a href="#persist" data-part="persist" title="Persistence"></a>
     <a href="#bio" data-part="bio" title="Bioaccumulation"></a>
-    <a href="#law" data-part="law" title="Cleanup Laws"></a>
+    <a href="#law" data-part="law" title="Cleanup Legislation"></a>
     <a href="#end" data-part="end" title="Conclusion"></a>
   </nav>
 
@@ -138,16 +138,18 @@
         <h2><span class="num">3</span> Bioaccumulation </h2>
         <p class="lead">Animals absorb contaminants. The higher up the food chain, the more builds up.</p>
         <figure class="diagram" id="chain">
-          <div class="chain">
-            <div class="tier" data-n="2"><span class="name">water &amp; soil</span><div class="pile"></div></div>
-            <div class="arrow">&rarr;</div>
-            <div class="tier" data-n="5"><span class="name">Bugs &amp; Critters</span><div class="pile"></div></div>
-            <div class="arrow">&rarr;</div>
-            <div class="tier" data-n="12"><span class="name">fish</span><div class="pile"></div></div>
-            <div class="arrow">&rarr;</div>
-            <div class="tier" data-n="28"><span class="name">birds of prey</span><div class="pile"></div></div>
+          <!-- bottom-up pyramid: every level holds the same amount of contaminant, packed into less and less room -->
+          <div class="chain" data-n="20">
+            <div class="tier"><span class="name">water &amp; soil</span><div class="pile"></div></div>
+            <div class="arrow" aria-hidden="true">&uarr;</div>
+            <div class="tier"><span class="name">Bugs &amp; Critters</span><div class="pile"></div></div>
+            <div class="arrow" aria-hidden="true">&uarr;</div>
+            <div class="tier"><span class="name">fish</span><div class="pile"></div></div>
+            <div class="arrow" aria-hidden="true">&uarr;</div>
+            <div class="tier"><span class="name">birds of prey</span><div class="pile"></div></div>
           </div>
-          <figcaption>Each <span class="dot-inline"></span> = contaminant. It concentrates at each step up.</figcaption>
+          <figcaption>Each <span class="dot-inline"></span> = contaminant. The same amount gets more packed at each step up.</figcaption>
+          <button class="skip" type="button" aria-label="Skip to the next stage" title="Skip to the next stage">&gt;&gt;</button>
         </figure>
       </div>
     </section>
@@ -175,7 +177,7 @@
     <!-- PART 4: LEGISLATION -->
     <section id="law" class="scene" data-part="law">
       <div class="inner">
-        <h2><span class="num">4</span> Cleanup Laws</h2>
+        <h2><span class="num">4</span> Cleanup Legislation </h2>
         <div class="cards">
           <article class="card seq tilt-l"><span class="yr">1980</span><h3>Superfund (CERCLA)</h3><p>Federal power to respond to toxic sites + a trust fund for cleanup.</p></article>
           <article class="card seq tilt-r"><span class="yr">1980s</span><h3>Early results</h3><p>2,000+ removal actions. $1B+ recovered from polluters.</p></article>
@@ -204,11 +206,11 @@
     <section id="end" class="scene plain" data-part="end">
       <div class="inner">
         <h2><span class="num">5</span> In the end </h2>
-        <p class="big">While the superfund program was beneficial, contamination outlasts cleanup.</p>
+        <p class="big">While the superfund program was beneficial, contamination outlasts cleanup. What can we do?</p>
         <ul class="takeaways">
-          <li>Keep watching sites after they're "done."</li>
-          <li>Keep funding cleanup.</li>
-          <li>Learn from what worked and what didn't.</li>
+          <li>Keep a lookout over sites even after they're "clean."</li>
+          <li>Increase cleanup funding.</li>
+          <li>Learn from past mistakes and successes.</li>
         </ul>
         <details class="cited">
           <summary>Works Cited</summary>
